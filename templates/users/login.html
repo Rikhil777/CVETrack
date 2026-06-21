@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — CVE Tracker</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .navbar {
+      background: #161b22;
+      border-bottom: 1px solid #30363d;
+      padding: 0 32px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo { font-size: 18px; font-weight: 700; color: #58a6ff; }
+    .logo span { color: #f87171; }
+    .nav-links { display: flex; gap: 24px; list-style: none; }
+    .nav-links a { font-size: 14px; color: #8b949e; text-decoration: none; transition: color 0.2s; }
+    .nav-links a:hover { color: #e2e8f0; }
+
+    .center {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 24px;
+    }
+
+    .form-box {
+      width: 100%;
+      max-width: 400px;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 14px;
+      padding: 36px;
+    }
+
+    .form-box h1 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #f0f6fc;
+      margin-bottom: 6px;
+    }
+
+    .form-box .subtitle {
+      font-size: 13px;
+      color: #8b949e;
+      margin-bottom: 28px;
+    }
+
+    .form-box .subtitle a { color: #58a6ff; text-decoration: none; }
+    .form-box .subtitle a:hover { text-decoration: underline; }
+
+    .error-box {
+      background: #3d0f0f;
+      border: 1px solid #7f1d1d;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 13px;
+      color: #f87171;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .field { margin-bottom: 18px; }
+
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #c9d1d9;
+      margin-bottom: 7px;
+    }
+
+    .field input {
+      width: 100%;
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 11px 14px;
+      font-size: 14px;
+      color: #e2e8f0;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .field input:focus { border-color: #58a6ff; }
+    .field input::placeholder { color: #4a5568; }
+
+    .btn-submit {
+      width: 100%;
+      background: #1f6feb;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-top: 6px;
+    }
+
+    .btn-submit:hover { background: #388bfd; }
+
+    .divider {
+      text-align: center;
+      font-size: 12px;
+      color: #4a5568;
+      margin: 20px 0 0;
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo">CVE<span>Track</span></div>
+    <ul class="nav-links">
+      {% comment %} <li><a href="/">Vulnerabilities</a></li> {% endcomment %}
+      <li><a href="/users/register/">Register</a></li>
+    </ul>
+  </nav>
+
+  <div class="center">
+    <div class="form-box">
+
+      <h1>Sign In</h1>
+      <p class="subtitle">
+        No account? <a href="/users/register/">Create one free</a>
+      </p>
+
+      {% if error %}
+        <div class="error-box">⚠ {{ error }}</div>
+      {% endif %}
+
+      <form method="POST" action="/users/login/">
+        {% csrf_token %}
+
+        <div class="field">
+          <label for="username">Username</label>
+          <input
+            type="text"
+            id="username"
+            name="username"
+            placeholder="Your username"
+            value="{{ username|default:'' }}"
+            autocomplete="username"
+          >
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            placeholder="Your password"
+            autocomplete="current-password"
+          >
+        </div>
+
+        <button type="submit" class="btn-submit">Sign In</button>
+
+      </form>
+
+      <p class="divider">CVETrack — Security Vulnerability Tracker</p>
+
+    </div>
+  </div>
+
+</body>
+</html>

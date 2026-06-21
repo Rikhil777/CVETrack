@@ -1,0 +1,298 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — CVE Tracker{% endblock %}
+
+{% block extra_style %}
+
+  .page {
+    max-width: 1000px;
+  }
+
+  /* ── Welcome Banner ───────────────── */
+  .welcome-banner {
+    background: linear-gradient(135deg, #1a2a4a 0%, #161b22 100%);
+    border: 1px solid #1f6feb;
+    border-radius: 14px;
+    padding: 28px 32px;
+    margin-bottom: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .welcome-banner h1 {
+    font-family: 'Inter', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: #f0f6fc;
+    margin-bottom: 4px;
+  }
+
+  .welcome-banner p {
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    color: #8b949e;
+  }
+
+  .welcome-avatar {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: #1f6feb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Inter', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+    flex-shrink: 0;
+  }
+
+  /* ── Stats Row ────────────────────── */
+  .stats-row {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+
+  .stat-card {
+    flex: 1;
+    min-width: 130px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+  }
+
+  .stat-card .number {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 32px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .stat-card .label {
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+
+  .stat-card.total    .number { color: #58a6ff; }
+  .stat-card.critical .number { color: #f87171; }
+  .stat-card.high     .number { color: #fb923c; }
+
+  /* ── Section Title ────────────────── */
+  .section-title {
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+  }
+
+  /* ── CVE List ─────────────────────── */
+  .cve-list {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 28px;
+  }
+
+  .cve-list-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border-soft);
+    transition: background 0.15s;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .cve-list-item:last-child {
+    border-bottom: none;
+  }
+
+  .cve-list-item:hover {
+    background: var(--bg-hover);
+  }
+
+  .cve-list-id {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--accent);
+    min-width: 160px;
+    white-space: nowrap;
+  }
+
+  .cve-list-desc {
+    flex: 1;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    color: var(--text-muted);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .cve-score {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 14px;
+    color: #f87171;
+    min-width: 36px;
+    text-align: right;
+  }
+
+  .empty-cve {
+    padding: 24px 18px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+
+  /* ── Action Cards ─────────────────── */
+  .actions-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .action-card {
+    flex: 1;
+    min-width: 160px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 22px 20px;
+    text-align: center;
+    transition: all 0.2s;
+    text-decoration: none;
+    color: inherit;
+    display: block;
+  }
+
+  .action-card:hover {
+    border-color: var(--accent);
+    background: var(--bg-hover);
+    transform: translateY(-2px);
+  }
+
+  .action-icon {
+    width: 30px;
+    height: 30px;
+    color: var(--accent);
+    margin-bottom: 10px;
+    stroke-width: 2;
+  }
+
+  .action-card .action-title {
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-heading);
+    margin-bottom: 4px;
+  }
+
+  .action-card .action-desc {
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+{% endblock %}
+
+
+{% block content %}
+<div class="page">
+
+  <!-- Welcome Banner -->
+  <div class="welcome-banner">
+    <div>
+      <h1>Welcome back, {{ request.user.username }}!</h1>
+      <p>Here's what's happening in the vulnerability landscape.</p>
+    </div>
+
+    <div class="welcome-avatar">
+      {{ request.user.username|first|upper }}
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card total">
+      <div class="number">{{ total_cves }}</div>
+      <div class="label">Total CVEs</div>
+    </div>
+
+    <div class="stat-card critical">
+      <div class="number">{{ critical_cves }}</div>
+      <div class="label">Critical</div>
+    </div>
+
+    <div class="stat-card high">
+      <div class="number">{{ high_cves }}</div>
+      <div class="label">High</div>
+    </div>
+  </div>
+
+  <!-- Recent Critical CVEs -->
+  <div class="section-title">Recent Critical Vulnerabilities</div>
+
+  <div class="cve-list">
+    {% for cve in recent_critical %}
+      <a href="/cve/{{ cve.cve_id }}/" class="cve-list-item">
+        <span class="cve-list-id">{{ cve.cve_id }}</span>
+        <span class="cve-list-desc">{{ cve.description }}</span>
+        <span class="badge badge-CRITICAL">Critical</span>
+        <span class="cve-score">{{ cve.cvss_score }}</span>
+      </a>
+    {% empty %}
+      <div class="empty-cve">
+        No critical CVEs in database yet —
+        <a href="/dashboard/" style="color:var(--accent)">browse all vulnerabilities</a>
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="actions-row">
+
+    <a href="/cve_list/" class="action-card">
+      <i data-lucide="search" class="action-icon"></i>
+      <div class="action-title">Browse CVEs</div>
+      <div class="action-desc">Search all vulnerabilities</div>
+    </a>
+
+    <a href="/users/watchlist/" class="action-card">
+      <i data-lucide="star" class="action-icon"></i>
+      <div class="action-title">My Watchlist</div>
+      <div class="action-desc">CVEs you are tracking</div>
+    </a>
+
+    <a href="/news/" class="action-card">
+      <i data-lucide="newspaper" class="action-icon"></i>
+      <div class="action-title">Security News</div>
+      <div class="action-desc">Latest threat intelligence</div>
+    </a>
+
+    <a href="/charts/" class="action-card">
+      <i data-lucide="bar-chart-3" class="action-icon"></i>
+      <div class="action-title">Charts</div>
+      <div class="action-desc">Visual data breakdown</div>
+    </a>
+
+  </div>
+
+</div>
+{% endblock %}

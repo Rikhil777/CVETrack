@@ -1,0 +1,623 @@
+{% extends 'base.html' %}
+{% block title %}Charts — CVE Tracker{% endblock %}
+{% block nav_charts %}class="nav-active"{% endblock %}
+
+{% block extra_style %}
+
+  .page-header {
+    margin-bottom: 28px;
+  }
+
+  .page-header h1 {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text-heading);
+    margin-bottom: 4px;
+  }
+
+  .page-header p {
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+
+  .stats-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+
+  .stat-card {
+    flex: 1;
+    min-width: 120px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    text-align: center;
+  }
+
+  .stat-card .number {
+    font-size: 30px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .stat-card .label {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+
+  .stat-card.total    .number { color: #58a6ff; }
+  .stat-card.critical .number { color: #f87171; }
+  .stat-card.high     .number { color: #fb923c; }
+  .stat-card.medium   .number { color: #fbbf24; }
+  .stat-card.low      .number { color: #4ade80; }
+
+  .chart-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  .chart-grid-full {
+    margin-bottom: 20px;
+  }
+
+  @media (max-width: 700px) {
+    .chart-grid { grid-template-columns: 1fr; }
+  }
+
+  .chart-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+  }
+
+  .chart-card h2 {
+    font-size: 14px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+  }
+
+  .canvas-wrap.donut { height: 260px; }
+  .canvas-wrap.bar   { height: 260px; }
+  .canvas-wrap.line  { height: 240px; }
+
+  canvas {
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  .donut-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 16px;
+    justify-content: center;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .chart-tooltip {
+    position: fixed;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    color: var(--text);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+    z-index: 999;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  }
+
+  .chart-tooltip.visible { opacity: 1; }
+
+{% endblock %}
+
+
+{% block content %}
+<div class="page">
+
+ <!-- new -->
+  <div class="page-header">
+    <h1>Vulnerability Charts</h1>
+    <p>Visual breakdown of CVE data from your database.</p>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card total">
+      <div class="number">{{ total }}</div>
+      <div class="label">Total</div>
+    </div>
+    <div class="stat-card critical">
+      <div class="number">{{ critical }}</div>
+      <div class="label">Critical</div>
+    </div>
+    <div class="stat-card high">
+      <div class="number">{{ high }}</div>
+      <div class="label">High</div>
+    </div>
+    <div class="stat-card medium">
+      <div class="number">{{ medium }}</div>
+      <div class="label">Medium</div>
+    </div>
+    <div class="stat-card low">
+      <div class="number">{{ low }}</div>
+      <div class="label">Low</div>
+    </div>
+  </div>
+
+  <div class="chart-grid">
+
+    <div class="chart-card">
+      <h2>CVEs by Severity</h2>
+      <div class="canvas-wrap donut">
+        <canvas id="donutChart"></canvas>
+      </div>
+      <div class="donut-legend" id="donutLegend"></div>
+    </div>
+
+    <div class="chart-card">
+      <h2>Top 10 Highest CVSS Scores</h2>
+      <div class="canvas-wrap bar">
+        <canvas id="barChart"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="chart-grid-full">
+    <div class="chart-card">
+      <h2>CVEs Published Over Time</h2>
+      <div class="canvas-wrap line">
+        <canvas id="lineChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="chart-tooltip" id="tooltip"></div>
+
+{% endblock %}
+
+
+{% block extra_script %}
+<script>
+
+  const severityLabels = {{ severity_labels|safe }};
+  const severityCounts = {{ severity_counts|safe }};
+  const topLabels      = {{ top_labels|safe }};
+  const topScores      = {{ top_scores|safe }};
+  const topSeverities  = {{ top_severities|safe }};
+  const monthlyLabels  = {{ monthly_labels|safe }};
+  const monthlyCounts  = {{ monthly_counts|safe }};
+
+  const SEVERITY_COLORS = {
+    CRITICAL: '#f87171',
+    HIGH:     '#fb923c',
+    MEDIUM:   '#fbbf24',
+    LOW:      '#4ade80',
+    NONE:     '#8b949e',
+  };
+
+  function getCSSVar(name) {
+    return getComputedStyle(document.documentElement)
+      .getPropertyValue(name).trim();
+  }
+
+  const tooltip = document.getElementById('tooltip');
+
+  function showTooltip(e, text) {
+    tooltip.textContent = text;
+    tooltip.classList.add('visible');
+    moveTooltip(e);
+  }
+
+  function moveTooltip(e) {
+    tooltip.style.left = (e.clientX + 14) + 'px';
+    tooltip.style.top  = (e.clientY - 28) + 'px';
+  }
+
+  function hideTooltip() {
+    tooltip.classList.remove('visible');
+  }
+
+  // ══════════════════════════════════════
+  // CHART 1 — DONUT
+  // ══════════════════════════════════════
+  (function drawDonut() {
+    const canvas = document.getElementById('donutChart');
+    const ctx    = canvas.getContext('2d');
+
+    function resize() {
+      const wrap    = canvas.parentElement;
+      canvas.width  = wrap.clientWidth;
+      canvas.height = wrap.clientHeight;
+    }
+    resize();
+    window.addEventListener('resize', () => { resize(); inner(); });
+    document.getElementById('themeToggle')?.addEventListener('change', () => {
+      setTimeout(inner, 50);
+    });
+
+    const colors = severityLabels.map(l => SEVERITY_COLORS[l] || '#8b949e');
+    const total  = severityCounts.reduce((a, b) => a + b, 0);
+
+    const legend = document.getElementById('donutLegend');
+    severityLabels.forEach((label, i) => {
+      const item     = document.createElement('div');
+      item.className = 'legend-item';
+      item.innerHTML = `<div class="legend-dot" style="background:${colors[i]}"></div><span>${label} (${severityCounts[i]})</span>`;
+      legend.appendChild(item);
+    });
+
+    function inner() {
+      resize();
+      const w  = canvas.width;
+      const h  = canvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const r  = Math.min(w, h) / 2 - 20;
+      const ir = r * 0.55;
+
+      const bgCard   = getCSSVar('--bg-card');
+      const bgBody   = getCSSVar('--bg');
+      const textCol  = getCSSVar('--text-heading');
+      const mutedCol = getCSSVar('--text-muted');
+
+      ctx.clearRect(0, 0, w, h);
+
+      let startAngle = -Math.PI / 2;
+      const slices = [];
+
+      severityCounts.forEach((count, i) => {
+        const angle = (count / total) * 2 * Math.PI;
+        slices.push({ startAngle, angle, color: colors[i], label: severityLabels[i], count });
+        startAngle += angle;
+      });
+
+      slices.forEach(slice => {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, slice.startAngle, slice.startAngle + slice.angle);
+        ctx.closePath();
+        ctx.fillStyle = slice.color;
+        ctx.fill();
+        ctx.strokeStyle = bgBody;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      });
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, ir, 0, 2 * Math.PI);
+      ctx.fillStyle = bgCard;
+      ctx.fill();
+
+      ctx.fillStyle = textCol;
+      ctx.font = `bold ${Math.round(r * 0.35)}px Segoe UI`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(total, cx, cy - 8);
+
+      ctx.fillStyle = mutedCol;
+      ctx.font = `${Math.round(r * 0.17)}px Segoe UI`;
+      ctx.fillText('Total CVEs', cx, cy + r * 0.22);
+
+      canvas.onmousemove = function(e) {
+        const rect = canvas.getBoundingClientRect();
+        const mx   = e.clientX - rect.left - cx;
+        const my   = e.clientY - rect.top  - cy;
+        const dist = Math.sqrt(mx * mx + my * my);
+
+        if (dist < r && dist > ir) {
+          let angle = Math.atan2(my, mx) + Math.PI / 2;
+          if (angle < 0) angle += 2 * Math.PI;
+          for (const slice of slices) {
+            let sa = slice.startAngle + Math.PI / 2;
+            if (sa < 0) sa += 2 * Math.PI;
+            if (angle >= sa && angle <= sa + slice.angle) {
+              const pct = ((slice.count / total) * 100).toFixed(1);
+              showTooltip(e, `${slice.label}: ${slice.count} (${pct}%)`);
+              return;
+            }
+          }
+        }
+        hideTooltip();
+      };
+
+      canvas.onmouseleave = hideTooltip;
+    }
+
+    inner();
+  })();
+
+
+  // ══════════════════════════════════════
+  // CHART 2 — BAR
+  // ══════════════════════════════════════
+  (function drawBar() {
+    const canvas = document.getElementById('barChart');
+    const ctx    = canvas.getContext('2d');
+
+    function resize() {
+      const wrap    = canvas.parentElement;
+      canvas.width  = wrap.clientWidth;
+      canvas.height = wrap.clientHeight;
+    }
+    resize();
+    window.addEventListener('resize', () => { resize(); draw(); });
+    document.getElementById('themeToggle')?.addEventListener('change', () => {
+      setTimeout(draw, 50);
+    });
+
+    const colors = topSeverities.map(s => SEVERITY_COLORS[s] || '#8b949e');
+
+    function draw() {
+      resize();
+      const w         = canvas.width;
+      const h         = canvas.height;
+      const padLeft   = 48;
+      const padRight  = 16;
+      const padTop    = 16;
+      const padBottom = 60;
+      const chartW    = w - padLeft - padRight;
+      const chartH    = h - padTop - padBottom;
+
+      const gridColor  = getCSSVar('--border-soft');
+      const mutedColor = getCSSVar('--text-faint');
+      const mutedText  = getCSSVar('--text-muted');
+
+      ctx.clearRect(0, 0, w, h);
+
+      if (topScores.length === 0) {
+        ctx.fillStyle = mutedColor;
+        ctx.font = '14px Segoe UI';
+        ctx.textAlign = 'center';
+        ctx.fillText('No data available', w / 2, h / 2);
+        return;
+      }
+
+      const maxScore = 10;
+      const barCount = topScores.length;
+      const barGap   = 8;
+      const barWidth = (chartW - barGap * (barCount - 1)) / barCount;
+
+      [0, 2.5, 5, 7.5, 10].forEach(val => {
+        const y = padTop + chartH - (val / maxScore) * chartH;
+        ctx.strokeStyle = gridColor;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(padLeft + chartW, y);
+        ctx.stroke();
+        ctx.fillStyle = mutedColor;
+        ctx.font = '11px Segoe UI';
+        ctx.textAlign = 'right';
+        ctx.fillText(val, padLeft - 6, y + 4);
+      });
+
+      const barRects = [];
+      topScores.forEach((score, i) => {
+        const barH = (score / maxScore) * chartH;
+        const x    = padLeft + i * (barWidth + barGap);
+        const y    = padTop + chartH - barH;
+
+        ctx.beginPath();
+        ctx.roundRect(x, y, barWidth, barH, [4, 4, 0, 0]);
+        ctx.fillStyle = colors[i];
+        ctx.fill();
+
+        ctx.fillStyle = colors[i];
+        ctx.font = `bold 11px Segoe UI`;
+        ctx.textAlign = 'center';
+        ctx.fillText(score, x + barWidth / 2, y - 5);
+
+        ctx.save();
+        ctx.translate(x + barWidth / 2, padTop + chartH + 10);
+        ctx.rotate(-Math.PI / 4);
+        ctx.fillStyle = mutedText;
+        ctx.font = '10px monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(topLabels[i], 0, 0);
+        ctx.restore();
+
+        barRects.push({ x, y, w: barWidth, h: barH, score, label: topLabels[i], severity: topSeverities[i] });
+      });
+
+      canvas.onmousemove = function(e) {
+        const rect = canvas.getBoundingClientRect();
+        const mx   = e.clientX - rect.left;
+        const my   = e.clientY - rect.top;
+        for (const bar of barRects) {
+          if (mx >= bar.x && mx <= bar.x + bar.w && my >= bar.y && my <= bar.y + bar.h) {
+            showTooltip(e, `${bar.label} — CVSS: ${bar.score} (${bar.severity})`);
+            return;
+          }
+        }
+        hideTooltip();
+      };
+
+      canvas.onmouseleave = hideTooltip;
+    }
+
+    draw();
+  })();
+
+
+  // ══════════════════════════════════════
+  // CHART 3 — LINE
+  // ══════════════════════════════════════
+  (function drawLine() {
+    const canvas = document.getElementById('lineChart');
+    const ctx    = canvas.getContext('2d');
+
+    function resize() {
+      const wrap    = canvas.parentElement;
+      canvas.width  = wrap.clientWidth;
+      canvas.height = wrap.clientHeight;
+    }
+    resize();
+    window.addEventListener('resize', () => { resize(); draw(); });
+    document.getElementById('themeToggle')?.addEventListener('change', () => {
+      setTimeout(draw, 50);
+    });
+
+    function draw() {
+      resize();
+      const w         = canvas.width;
+      const h         = canvas.height;
+      const padLeft   = 48;
+      const padRight  = 20;
+      const padTop    = 16;
+      const padBottom = 40;
+      const chartW    = w - padLeft - padRight;
+      const chartH    = h - padTop - padBottom;
+
+      const gridColor  = getCSSVar('--border-soft');
+      const mutedColor = getCSSVar('--text-faint');
+      const mutedText  = getCSSVar('--text-muted');
+      const bgBody     = getCSSVar('--bg');
+
+      ctx.clearRect(0, 0, w, h);
+
+      if (monthlyLabels.length === 0) {
+        ctx.fillStyle = mutedColor;
+        ctx.font = '14px Segoe UI';
+        ctx.textAlign = 'center';
+        ctx.fillText('No data available', w / 2, h / 2);
+        return;
+      }
+
+      const maxCount = Math.max(...monthlyCounts);
+      const points   = [];
+
+      monthlyLabels.forEach((label, i) => {
+        const x = padLeft + (i / (monthlyLabels.length - 1 || 1)) * chartW;
+        const y = padTop + chartH - (monthlyCounts[i] / maxCount) * chartH;
+        points.push({ x, y, label, count: monthlyCounts[i] });
+      });
+
+      const gridLines = 4;
+      for (let i = 0; i <= gridLines; i++) {
+        const y   = padTop + (i / gridLines) * chartH;
+        const val = Math.round(maxCount - (i / gridLines) * maxCount);
+        ctx.strokeStyle = gridColor;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(padLeft + chartW, y);
+        ctx.stroke();
+        ctx.fillStyle = mutedColor;
+        ctx.font = '11px Segoe UI';
+        ctx.textAlign = 'right';
+        ctx.fillText(val, padLeft - 6, y + 4);
+      }
+
+      const gradient = ctx.createLinearGradient(0, padTop, 0, padTop + chartH);
+      gradient.addColorStop(0, 'rgba(31, 111, 235, 0.3)');
+      gradient.addColorStop(1, 'rgba(31, 111, 235, 0.0)');
+
+      ctx.beginPath();
+      ctx.moveTo(points[0].x, padTop + chartH);
+      points.forEach(p => ctx.lineTo(p.x, p.y));
+      ctx.lineTo(points[points.length - 1].x, padTop + chartH);
+      ctx.closePath();
+      ctx.fillStyle = gradient;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(points[0].x, points[0].y);
+      points.forEach(p => ctx.lineTo(p.x, p.y));
+      ctx.strokeStyle = '#1f6feb';
+      ctx.lineWidth = 2.5;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      points.forEach(p => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 4, 0, 2 * Math.PI);
+        ctx.fillStyle = '#1f6feb';
+        ctx.fill();
+        ctx.strokeStyle = bgBody;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      });
+
+      const step = Math.ceil(points.length / 8);
+      points.forEach((p, i) => {
+        if (i % step === 0 || i === points.length - 1) {
+          ctx.fillStyle = mutedText;
+          ctx.font = '11px Segoe UI';
+          ctx.textAlign = 'center';
+          ctx.fillText(p.label, p.x, padTop + chartH + 18);
+        }
+      });
+
+      canvas.onmousemove = function(e) {
+        const rect = canvas.getBoundingClientRect();
+        const mx   = e.clientX - rect.left;
+        let nearest = null;
+        let minDist = Infinity;
+        points.forEach(p => {
+          const dist = Math.abs(mx - p.x);
+          if (dist < minDist) { minDist = dist; nearest = p; }
+        });
+        if (nearest && minDist < 40) {
+          showTooltip(e, `${nearest.label}: ${nearest.count} CVEs`);
+          draw();
+          ctx.beginPath();
+          ctx.arc(nearest.x, nearest.y, 6, 0, 2 * Math.PI);
+          ctx.fillStyle = '#58a6ff';
+          ctx.fill();
+          ctx.strokeStyle = bgBody;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        } else {
+          hideTooltip();
+        }
+      };
+
+      canvas.onmouseleave = function() {
+        hideTooltip();
+        draw();
+      };
+    }
+
+    draw();
+  })();
+
+</script>
+{% endblock %}

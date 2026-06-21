@@ -1,0 +1,385 @@
+{% extends 'base.html' %}
+{% block title %}Security News — CVE Tracker{% endblock %}
+{% block nav_news %}class="nav-active"{% endblock %}
+
+{% block extra_style %}
+
+  .page-header {
+    margin-bottom: 28px;
+  }
+
+  .page-header h1 {
+    color: var(--text-heading);
+    margin-bottom: 4px;
+  }
+
+  .page-header p {
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  /* Filter Bar */
+  .filter-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .search-box {
+    flex: 1;
+    min-width: 200px;
+    position: relative;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-faint);
+    width: 15px;
+    height: 15px;
+    pointer-events: none;
+  }
+
+  .search-box input {
+    width: 100%;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 9px 13px 9px 36px;
+    font-size: 13px;
+    font-family: 'Inter', sans-serif;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .search-box input:focus { border-color: var(--accent); }
+  .search-box input::placeholder { color: var(--text-faint); }
+
+  .filter-select {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 9px 13px;
+    font-size: 13px;
+    font-family: 'Inter', sans-serif;
+    color: var(--text);
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+
+  .filter-select:focus { border-color: var(--accent); }
+
+  /* Source Tabs */
+  .source-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+
+  .source-tab {
+    padding: 5px 13px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-muted);
+    transition: all 0.15s;
+    text-decoration: none;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .source-tab:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .source-tab.active {
+    background: var(--accent-btn);
+    border-color: var(--accent-btn);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  /* Results Info */
+  .results-info {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+    font-weight: 500;
+  }
+
+  .results-info span { color: var(--text); font-weight: 600; }
+
+  /* News Grid */
+  .news-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 14px;
+  }
+
+  /* News Card */
+  .news-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    cursor: pointer;
+    height: 100%;
+  }
+
+  .news-card:hover {
+    border-color: var(--accent);
+    box-shadow: 0 4px 16px var(--shadow);
+  }
+
+  .card-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .source-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .source-thn     { background: #1a2a4a; color: #58a6ff; border: 1px solid #1f4080; }
+  .source-bc      { background: #2a1a1a; color: #f87171; border: 1px solid #7f1d1d; }
+  .source-dr      { background: #1a2a1a; color: #4ade80; border: 1px solid #14532d; }
+  .source-tp      { background: #2a1a2a; color: #c084fc; border: 1px solid #6b21a8; }
+  .source-cisa    { background: #2a2a1a; color: #fbbf24; border: 1px solid #78350f; }
+  .source-default { background: var(--bg-hover); color: var(--text-muted); border: 1px solid var(--border); }
+
+  .card-date {
+    font-size: 11px;
+    color: var(--text-faint);
+    white-space: nowrap;
+    font-weight: 500;
+  }
+
+  .card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-heading);
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .news-card:hover .card-title { color: var(--accent); }
+
+  .card-summary {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.6;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    flex: 1;
+  }
+
+  .card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-soft);
+    margin-top: auto;
+  }
+
+  .read-more {
+    font-size: 12px;
+    color: var(--accent);
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .read-more-icon {
+    width: 13px;
+    height: 13px;
+  }
+
+  .card-source-label {
+    font-size: 11px;
+    color: var(--text-faint);
+    font-weight: 500;
+  }
+
+  /* Empty State */
+  .empty-state {
+    text-align: center;
+    padding: 72px 24px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+
+  .empty-icon {
+    width: 40px;
+    height: 40px;
+    color: var(--text-faint);
+    margin: 0 auto 16px;
+  }
+
+  .empty-state h3 {
+    font-size: 16px;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .empty-state p {
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .empty-state code {
+    background: var(--bg-hover);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 7px;
+    font-size: 12px;
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+{% endblock %}
+
+
+{% block content %}
+<div class="page">
+
+  <div class="page-header">
+    <h1>Security News</h1>
+    <p>{{ total }} articles from top cybersecurity sources.</p>
+  </div>
+
+  <form method="GET" action="">
+    <div class="filter-bar">
+
+      <div class="search-box">
+        <i data-lucide="search" class="search-icon"></i>
+        <input
+          type="text"
+          name="q"
+          placeholder="Search news articles..."
+          value="{{ query }}"
+        >
+      </div>
+
+      <select name="source" class="filter-select">
+        <option value="">All Sources</option>
+        {% for src in all_sources %}
+          <option value="{{ src }}" {% if source == src %}selected{% endif %}>{{ src }}</option>
+        {% endfor %}
+      </select>
+
+      <button type="submit" class="btn-primary">Search</button>
+
+      {% if query or source %}
+        <a href="/news/"><button type="button" class="btn-secondary">Clear</button></a>
+      {% endif %}
+
+    </div>
+  </form>
+
+  <!-- Source Tabs -->
+  <div class="source-tabs">
+    <a href="/news/" class="source-tab {% if not source %}active{% endif %}">All</a>
+    {% for src in all_sources %}
+      <a href="/news/?source={{ src }}" class="source-tab {% if source == src %}active{% endif %}">
+        {{ src }}
+      </a>
+    {% endfor %}
+  </div>
+
+  <div class="results-info">
+    Showing <span>{{ articles|length }}</span> articles
+    {% if source %} from <span>{{ source }}</span>{% endif %}
+    {% if query %} matching "<span>{{ query }}</span>"{% endif %}
+  </div>
+
+  {% if articles %}
+  <div class="news-grid">
+    {% for article in articles %}
+    <a href="{{ article.url }}" target="_blank" rel="noopener noreferrer">
+      <div class="news-card">
+
+        <div class="card-meta">
+          {% if article.source == 'The Hacker News' %}
+            <span class="source-badge source-thn">The Hacker News</span>
+          {% elif article.source == 'BleepingComputer' %}
+            <span class="source-badge source-bc">BleepingComputer</span>
+          {% elif article.source == 'Dark Reading' %}
+            <span class="source-badge source-dr">Dark Reading</span>
+          {% elif article.source == 'Threatpost' %}
+            <span class="source-badge source-tp">Threatpost</span>
+          {% elif article.source == 'CISA Advisories' %}
+            <span class="source-badge source-cisa">CISA</span>
+          {% else %}
+            <span class="source-badge source-default">{{ article.source }}</span>
+          {% endif %}
+
+          <span class="card-date">
+            {% if article.published_date %}{{ article.published_date|date:"M d, Y" }}{% else %}—{% endif %}
+          </span>
+        </div>
+
+        <div class="card-title">{{ article.title }}</div>
+
+        {% if article.summary %}
+          <div class="card-summary">{{ article.summary }}</div>
+        {% endif %}
+
+        <div class="card-footer">
+          <span class="read-more">
+            Read article
+            <i data-lucide="arrow-up-right" class="read-more-icon"></i>
+          </span>
+          <span class="card-source-label">{{ article.source }}</span>
+        </div>
+
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div class="empty-state">
+    <i data-lucide="newspaper" class="empty-icon"></i>
+    <h3>No articles found</h3>
+    <p>
+      {% if query or source %}
+        Try different search terms or clear the filter.
+      {% else %}
+        Run <code>python manage.py fetch_news</code> to load articles.
+      {% endif %}
+    </p>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

@@ -1,0 +1,510 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}{{ title }} | CVETrack Admin{% endblock %}
+
+{% block branding %}
+<h1 id="site-name">
+  <a href="{% url 'admin:index' %}">
+    <span style="color:#3b82f6;font-weight:800">CVE</span><span style="color:#ef4444">Track</span>
+    <span style="font-size:12px;color:#9ca3af;font-weight:400;margin-left:6px">Admin</span>
+  </a>
+</h1>
+{% endblock %}
+
+{% block nav-global %}{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+
+  /* ── Base ─────────────────────────────────────────── */
+  * { box-sizing: border-box; }
+
+  body, input, select, textarea, button {
+    font-family: 'Inter', 'Segoe UI', sans-serif !important;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Color Variables ──────────────────────────────── */
+  :root {
+    --bg:        #0f1117;
+    --bg-card:   #161b22;
+    --bg-hover:  #1c2128;
+    --border:    #30363d;
+    --text:      #e2e8f0;
+    --muted:     #8b949e;
+    --accent:    #3b82f6;
+    --danger:    #ef4444;
+  }
+
+  /* ── Body ─────────────────────────────────────────── */
+  body {
+    background: var(--bg) !important;
+    color: var(--text) !important;
+  }
+
+  /* ── Header ───────────────────────────────────────── */
+  #header {
+    background: #161b22 !important;
+    color: #e2e8f0 !important;
+    border-bottom: 1px solid #30363d !important;
+    padding: 0 20px !important;
+    height: 52px !important;
+    display: flex !important;
+    align-items: center !important;
+  }
+
+  #header a:link, #header a:visited {
+    color: #e2e8f0 !important;
+    text-decoration: none;
+  }
+
+  #site-name a {
+    font-size: 16px !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.3px;
+  }
+
+  #user-tools {
+    font-size: 12px !important;
+    color: #8b949e !important;
+  }
+
+  #user-tools a {
+    color: #3b82f6 !important;
+    font-weight: 500;
+  }
+
+  /* ── Breadcrumbs ──────────────────────────────────── */
+  div.breadcrumbs {
+    background: #1c2128 !important;
+    border-bottom: 1px solid #30363d !important;
+    color: #8b949e !important;
+    padding: 10px 20px !important;
+    font-size: 13px !important;
+  }
+
+  div.breadcrumbs a {
+    color: #3b82f6 !important;
+  }
+
+  /* ── Sidebar / Nav ────────────────────────────────── */
+  #nav-sidebar {
+    background: #161b22 !important;
+    border-right: 1px solid #30363d !important;
+  }
+
+  #nav-sidebar .current-app .section:link,
+  #nav-sidebar .current-app .section:visited {
+    color: #3b82f6 !important;
+    font-weight: 600 !important;
+  }
+
+  /* ── Content ──────────────────────────────────────── */
+  #content {
+    background: var(--bg) !important;
+    color: var(--text) !important;
+  }
+
+  #content-main {
+    background: transparent !important;
+  }
+
+  h1, h2, h3 {
+    color: #f0f6fc !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.3px;
+  }
+
+  /* ── Module boxes ─────────────────────────────────── */
+  .module {
+    background: #161b22 !important;
+    border: 1px solid #30363d !important;
+    border-radius: 10px !important;
+    overflow: hidden;
+    margin-bottom: 16px !important;
+  }
+
+  .module caption, .module h2 {
+    background: #1c2128 !important;
+    color: #f0f6fc !important;
+    padding: 10px 14px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    border-bottom: 1px solid #30363d !important;
+    letter-spacing: 0.3px;
+  }
+
+  /* ── Tables ───────────────────────────────────────── */
+  #result_list {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    background: #161b22 !important;
+    border: 1px solid #30363d !important;
+    border-radius: 10px !important;
+    overflow: hidden;
+    font-size: 13px !important;
+  }
+
+  #result_list thead th {
+    background: #1c2128 !important;
+    color: #8b949e !important;
+    border-bottom: 1px solid #30363d !important;
+    padding: 10px 14px !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    white-space: nowrap;
+  }
+
+  #result_list thead th a {
+    color: #8b949e !important;
+  }
+
+  #result_list thead th a:hover {
+    color: #e2e8f0 !important;
+  }
+
+  #result_list tbody tr {
+    border-bottom: 1px solid #21262d !important;
+    transition: background 0.12s;
+  }
+
+  #result_list tbody tr:hover {
+    background: #1c2128 !important;
+  }
+
+  #result_list tbody tr:last-child {
+    border-bottom: none !important;
+  }
+
+  #result_list td, #result_list th {
+    padding: 12px 14px !important;
+    color: var(--text) !important;
+    border: none !important;
+  }
+
+  #result_list td a {
+    color: #3b82f6 !important;
+    font-weight: 500;
+  }
+
+  #result_list td a:hover {
+    text-decoration: underline;
+  }
+
+  /* ── Pagination ───────────────────────────────────── */
+  .paginator {
+    background: #161b22 !important;
+    border: 1px solid #30363d !important;
+    border-radius: 8px !important;
+    padding: 10px 14px !important;
+    font-size: 13px !important;
+    color: #8b949e !important;
+    margin-top: 12px !important;
+  }
+
+  .paginator a {
+    color: #3b82f6 !important;
+    padding: 4px 10px;
+    border-radius: 5px;
+  }
+
+  .paginator a:hover {
+    background: #1c2128 !important;
+  }
+
+  /* ── Search bar ───────────────────────────────────── */
+  #toolbar {
+    background: #161b22 !important;
+    border: 1px solid #30363d !important;
+    border-radius: 8px !important;
+    padding: 10px 14px !important;
+    margin-bottom: 14px !important;
+  }
+
+  #searchbar {
+    background: #0d1117 !important;
+    border: 1px solid #30363d !important;
+    border-radius: 6px !important;
+    color: #e2e8f0 !important;
+    padding: 7px 12px !important;
+    font-size: 13px !important;
+    font-family: 'Inter', sans-serif !important;
+    outline: none !important;
+    width: 280px !important;
+  }
+
+  #searchbar:focus {
+    border-color: #3b82f6 !important;
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.12) !important;
+  }
+
+  /* ── Filter sidebar ───────────────────────────────── */
+  #changelist-filter {
+    background: #161b22 !important;
+    border: 1px solid #30363d !important;
+    border-radius: 10px !important;
+    padding: 0 !important;
+    overflow: hidden;
+  }
+
+  #changelist-filter h2 {
+    background: #1c2128 !important;
+    color: #f0f6fc !important;
+    padding: 10px 14px !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    border-bottom: 1px solid #30363d !important;
+    margin: 0 !important;
+  }
+
+  #changelist-filter h3 {
+    color: #8b949e !important;
+    font-size: 11px !important;
+    padding: 10px 14px 4px !important;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin: 0 !important;
+  }
+
+  #changelist-filter ul {
+    padding: 4px 0 10px !important;
+    margin: 0 !important;
+  }
+
+  #changelist-filter li {
+    padding: 0 !important;
+  }
+
+  #changelist-filter li a {
+    color: #8b949e !important;
+    display: block;
+    padding: 5px 14px !important;
+    font-size: 13px !important;
+    transition: all 0.12s;
+  }
+
+  #changelist-filter li a:hover {
+    color: #e2e8f0 !important;
+    background: #1c2128 !important;
+  }
+
+  #changelist-filter li.selected a {
+    color: #3b82f6 !important;
+    font-weight: 600 !important;
+  }
+
+  /* ── Buttons ──────────────────────────────────────── */
+  .button, input[type=submit], input[type=button],
+  .submit-row input, a.button {
+    background: #1d4ed8 !important;
+    color: #fff !important;
+    border: none !important;
+    border-radius: 7px !important;
+    padding: 8px 16px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    font-family: 'Inter', sans-serif !important;
+    cursor: pointer !important;
+    transition: background 0.15s !important;
+  }
+
+  .button:hover, input[type=submit]:hover {
+    background: #2563eb !important;
+  }
+
+  .button.default, input[type=submit].default {
+    background: #1d4ed8 !important;
+  }
+
+  a.deletelink {
+    background: #dc2626 !important;
+    color: #fff !important;
+    border-radius: 7px !important;
+    padding: 8px 16px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+  }
+
+  a.deletelink:hover { background: #b91c1c !important; }
+
+  /* ── Form fields ──────────────────────────────────── */
+  input[type=text], input[type=password], input[type=email],
+  input[type=number], select, textarea {
+    background: #0d1117 !important;
+    border: 1px solid #30363d !important;
+    border-radius: 7px !important;
+    color: #e2e8f0 !important;
+    padding: 8px 12px !important;
+    font-size: 13px !important;
+    font-family: 'Inter', sans-serif !important;
+    outline: none !important;
+    transition: border-color 0.15s !important;
+  }
+
+  input[type=text]:focus, input[type=email]:focus,
+  select:focus, textarea:focus {
+    border-color: #3b82f6 !important;
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.12) !important;
+  }
+
+  select option {
+    background: #161b22 !important;
+    color: #e2e8f0 !important;
+  }
+
+  /* ── Fieldsets ────────────────────────────────────── */
+  fieldset {
+    background: #161b22 !important;
+    border: 1px solid #30363d !important;
+    border-radius: 10px !important;
+    padding: 16px !important;
+    margin-bottom: 16px !important;
+  }
+
+  fieldset h2 {
+    background: #1c2128 !important;
+    color: #f0f6fc !important;
+    padding: 10px 14px !important;
+    font-size: 13px !important;
+    border-bottom: 1px solid #30363d !important;
+    margin: -16px -16px 14px !important;
+    border-radius: 10px 10px 0 0 !important;
+  }
+
+  .form-row {
+    border-bottom: 1px solid #21262d !important;
+    padding: 10px 0 !important;
+  }
+
+  .form-row:last-child { border-bottom: none !important; }
+
+  label {
+    color: #8b949e !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* ── Submit row ───────────────────────────────────── */
+  .submit-row {
+    background: #161b22 !important;
+    border: 1px solid #30363d !important;
+    border-radius: 10px !important;
+    padding: 14px 16px !important;
+    display: flex !important;
+    gap: 8px !important;
+    align-items: center !important;
+  }
+
+  /* ── Messages ─────────────────────────────────────── */
+  ul.messagelist li {
+    background: #161b22 !important;
+    border: 1px solid #30363d !important;
+    border-radius: 8px !important;
+    color: #e2e8f0 !important;
+    padding: 10px 14px !important;
+    font-size: 13px !important;
+    margin-bottom: 8px !important;
+  }
+
+  ul.messagelist li.success {
+    border-color: #16a34a !important;
+    background: #0f2d1a !important;
+    color: #4ade80 !important;
+  }
+
+  ul.messagelist li.warning {
+    border-color: #d97706 !important;
+    background: #2a1f00 !important;
+    color: #fbbf24 !important;
+  }
+
+  ul.messagelist li.error {
+    border-color: #dc2626 !important;
+    background: #2a0f0f !important;
+    color: #f87171 !important;
+  }
+
+  /* ── Login page ───────────────────────────────────── */
+  body.login {
+    background: #0d1117 !important;
+  }
+
+  .login #container {
+    background: transparent !important;
+  }
+
+  .login #header {
+    border-radius: 10px 10px 0 0 !important;
+  }
+
+  .login #content-main {
+    background: #161b22 !important;
+    border: 1px solid #30363d !important;
+    border-radius: 0 0 10px 10px !important;
+    padding: 20px !important;
+  }
+
+  /* ── Dashboard app list ───────────────────────────── */
+  .app-vulnerabilities .model-vulnerability > th a,
+  .app-news .model-newsarticle > th a,
+  .app-users .model-watchlistentry > th a {
+    font-weight: 600 !important;
+    color: #3b82f6 !important;
+  }
+
+  /* ── Actions bar ──────────────────────────────────── */
+  .actions {
+    background: #1c2128 !important;
+    border: 1px solid #30363d !important;
+    border-radius: 8px !important;
+    padding: 8px 12px !important;
+    margin-bottom: 12px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+
+  /* ── Inline tables ────────────────────────────────── */
+  .inline-group {
+    background: #161b22 !important;
+    border: 1px solid #30363d !important;
+    border-radius: 10px !important;
+    overflow: hidden;
+    margin-bottom: 16px !important;
+  }
+
+  .inline-group h2 {
+    background: #1c2128 !important;
+    color: #f0f6fc !important;
+    padding: 10px 14px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    border-bottom: 1px solid #30363d !important;
+    margin: 0 !important;
+  }
+
+  .inline-related {
+    border-bottom: 1px solid #21262d !important;
+    padding: 12px 14px !important;
+  }
+
+  .inline-related:last-child { border-bottom: none !important; }
+
+  /* ── Responsive ───────────────────────────────────── */
+  @media (max-width: 767px) {
+    #header { padding: 0 12px !important; }
+    #content { padding: 12px !important; }
+  }
+
+</style>
+{% endblock %}

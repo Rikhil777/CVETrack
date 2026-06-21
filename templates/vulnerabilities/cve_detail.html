@@ -1,0 +1,488 @@
+{% extends 'base.html' %}
+{% block title %}{{ cve.cve_id }} — CVE Tracker{% endblock %}
+{% block nav_vuln %}class="nav-active"{% endblock %}
+
+{% block extra_style %}
+
+  .page {
+    max-width: 900px;
+  }
+
+  /* ── Breadcrumb ───────────────────── */
+  .breadcrumb {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .breadcrumb a {
+    color: var(--accent);
+    transition: color 0.2s;
+  }
+
+  .breadcrumb a:hover { color: var(--accent-hover); }
+  .breadcrumb .sep { color: var(--border); }
+
+  /* ── Title Row ────────────────────── */
+  .title-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+
+  .title-left h1 {
+    font-size: 26px;
+    font-weight: 700;
+    font-family: monospace;
+    color: var(--text-heading);
+    margin-bottom: 8px;
+  }
+
+  .title-left .meta {
+    font-size: 13px;
+    color: var(--text-muted);
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .title-left .meta span {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  /* ── Watchlist Button ─────────────── */
+  .btn-watch {
+    background: var(--bg-hover);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .btn-watch:hover {
+    border-color: var(--text-muted);
+  }
+
+  .btn-watching {
+    background: #0f2d1a;
+    border-color: #14532d;
+    color: #4ade80;
+  }
+
+  .btn-watching:hover {
+    background: #3d0f0f;
+    border-color: #7f1d1d;
+    color: #f87171;
+  }
+
+  /* ── Note Input ───────────────────── */
+  .note-input {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    color: var(--text);
+    outline: none;
+    width: 260px;
+    transition: border-color 0.2s;
+  }
+
+  .note-input:focus { border-color: var(--accent); }
+  .note-input::placeholder { color: var(--text-faint); }
+
+  /* ── Detail Grid ──────────────────── */
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    gap: 20px;
+    align-items: start;
+  }
+
+  @media (max-width: 700px) {
+    .detail-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ── Card ─────────────────────────── */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+
+  .card h2 {
+    font-size: 14px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+
+  /* ── Description ──────────────────── */
+  .description-text {
+    font-size: 15px;
+    line-height: 1.8;
+    color: var(--text);
+  }
+
+  /* ── CVSS Score Block ─────────────── */
+  .cvss-block {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  .cvss-number {
+    font-size: 52px;
+    font-weight: 800;
+    font-family: monospace;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  .cvss-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 16px;
+  }
+
+  .cvss-CRITICAL { color: #f87171; }
+  .cvss-HIGH     { color: #fb923c; }
+  .cvss-MEDIUM   { color: #fbbf24; }
+  .cvss-LOW      { color: #4ade80; }
+  .cvss-NONE     { color: var(--text-muted); }
+
+  /* ── Score Bar ────────────────────── */
+  .score-bar-wrap { margin-bottom: 16px; }
+
+  .score-bar-bg {
+    width: 100%;
+    height: 8px;
+    background: var(--border-soft);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .score-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 1s ease;
+  }
+
+  .fill-CRITICAL { background: #f87171; }
+  .fill-HIGH     { background: #fb923c; }
+  .fill-MEDIUM   { background: #fbbf24; }
+  .fill-LOW      { background: #4ade80; }
+  .fill-NONE     { background: var(--text-muted); }
+
+  .score-bar-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 5px;
+    font-size: 10px;
+    color: var(--text-faint);
+  }
+
+  /* ── Info Rows ────────────────────── */
+  .info-row {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .info-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .info-item .info-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-muted);
+  }
+
+  .info-item .info-value {
+    font-size: 14px;
+    color: var(--text);
+  }
+
+  /* ── References ───────────────────── */
+  .ref-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .ref-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--bg);
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    transition: border-color 0.2s;
+  }
+
+  .ref-item:hover { border-color: var(--accent); }
+
+  .ref-icon {
+    font-size: 14px;
+    margin-top: 1px;
+    flex-shrink: 0;
+  }
+
+  .ref-url {
+    font-size: 13px;
+    color: var(--accent);
+    word-break: break-all;
+    line-height: 1.5;
+  }
+
+  .ref-url:hover { text-decoration: underline; }
+
+  /* ── No Data ──────────────────────── */
+  .no-data {
+    font-size: 13px;
+    color: var(--text-faint);
+    font-style: italic;
+  }
+
+  /* ── Back Link ────────────────────── */
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    color: var(--accent);
+    margin-top: 12px;
+    transition: color 0.2s;
+  }
+
+  .back-link:hover { color: var(--accent-hover); }
+
+{% endblock %}
+
+
+{% block content %}
+<div class="page">
+
+  <!-- Breadcrumb -->
+  <div class="breadcrumb">
+    <a href="/">Vulnerabilities</a>
+    <span class="sep">›</span>
+    <span>{{ cve.cve_id }}</span>
+  </div>
+
+  <!-- Title Row -->
+  <div class="title-row">
+    <div class="title-left">
+      <h1>{{ cve.cve_id }}</h1>
+      <div class="meta">
+        <span>📅 Published: {{ cve.published_date|date:"M d, Y" }}</span>
+        <span>
+          <span class="badge badge-{{ cve.severity }}">{{ cve.severity }}</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- Watchlist Button -->
+    {% if watchlist_entry %}
+      <form method="POST" action="/users/watchlist/remove/{{ watchlist_entry.pk }}/">
+        {% csrf_token %}
+        <button type="submit" class="btn-watch btn-watching">
+          ★ Watching — Click to Remove
+        </button>
+      </form>
+    {% else %}
+      <form method="POST" action="/users/watchlist/add/{{ cve.cve_id }}/">
+        {% csrf_token %}
+        <div style="display:flex; flex-direction:column; gap:8px; align-items:flex-end;">
+          <input
+            type="text"
+            name="notes"
+            class="note-input"
+            placeholder="Optional note (e.g. affects our server)"
+          >
+          <button type="submit" class="btn-watch">
+            ☆ Add to Watchlist
+          </button>
+        </div>
+      </form>
+    {% endif %}
+
+  </div>
+
+  <!-- Two column grid -->
+  <div class="detail-grid">
+
+    <!-- LEFT COLUMN -->
+    <div class="left-col">
+
+      <!-- Description -->
+      <div class="card">
+        <h2>Description</h2>
+        <p class="description-text">{{ cve.description }}</p>
+      </div>
+
+      <!-- References -->
+      <div class="card">
+        <h2>References</h2>
+        {% if cve.references %}
+          <div class="ref-list">
+            {% for ref in cve.references %}
+              <div class="ref-item">
+                <span class="ref-icon">🔗</span>
+                <a class="ref-url" href="{{ ref }}" target="_blank">
+                  {{ ref }}
+                </a>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="no-data">No references available for this CVE.</p>
+        {% endif %}
+      </div>
+
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div class="right-col">
+
+      <!-- CVSS Score Card -->
+      <div class="card">
+        <h2>CVSS Score</h2>
+        <div class="cvss-block">
+          {% if cve.cvss_score %}
+            <div class="cvss-number cvss-{{ cve.severity }}">
+              {{ cve.cvss_score }}
+            </div>
+            <div class="cvss-label">out of 10.0</div>
+
+            <div class="score-bar-wrap">
+              <div class="score-bar-bg">
+                <div
+                  class="score-bar-fill fill-{{ cve.severity }}"
+                  id="scoreBar"
+                  style="width:0%"
+                  data-score="{{ cve.cvss_score }}"
+                ></div>
+              </div>
+              <div class="score-bar-labels">
+                <span>0</span>
+                <span>5</span>
+                <span>10</span>
+              </div>
+            </div>
+
+            <span class="badge badge-{{ cve.severity }}">{{ cve.severity }}</span>
+
+          {% else %}
+            <div class="cvss-number cvss-NONE">N/A</div>
+            <div class="cvss-label">Score not available</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Details Card -->
+      <div class="card">
+        <h2>Details</h2>
+        <div class="info-row">
+
+          <div class="info-item">
+            <span class="info-label">CVE ID</span>
+            <span class="info-value" style="font-family:monospace">
+              {{ cve.cve_id }}
+            </span>
+          </div>
+
+          <div class="info-item">
+            <span class="info-label">Published</span>
+            <span class="info-value">
+              {% if cve.published_date %}
+                {{ cve.published_date|date:"F d, Y" }}
+              {% else %}
+                Unknown
+              {% endif %}
+            </span>
+          </div>
+
+          <div class="info-item">
+            <span class="info-label">Last Modified</span>
+            <span class="info-value">
+              {% if cve.modified_date %}
+                {{ cve.modified_date|date:"F d, Y" }}
+              {% else %}
+                Unknown
+              {% endif %}
+            </span>
+          </div>
+
+          <div class="info-item">
+            <span class="info-label">Severity</span>
+            <span class="info-value">
+              <span class="badge badge-{{ cve.severity }}">{{ cve.severity }}</span>
+            </span>
+          </div>
+
+          <div class="info-item">
+            <span class="info-label">CVSS Score</span>
+            <span class="info-value cvss-{{ cve.severity }}" style="font-weight:700">
+              {% if cve.cvss_score %}{{ cve.cvss_score }} / 10{% else %}N/A{% endif %}
+            </span>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+    <!-- end right col -->
+
+  </div>
+  <!-- end grid -->
+
+  <a class="back-link" href="/">← Back to all vulnerabilities</a>
+
+</div>
+{% endblock %}
+
+
+{% block extra_script %}
+<script>
+  window.addEventListener('load', function () {
+    const bar = document.getElementById('scoreBar');
+    if (bar) {
+      const score   = parseFloat(bar.dataset.score);
+      const percent = (score / 10) * 100;
+      setTimeout(function () {
+        bar.style.width = percent + '%';
+      }, 200);
+    }
+  });
+</script>
+{% endblock %}

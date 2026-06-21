@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CVETrack — Cybersecurity Vulnerability Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #0a0d14;
+      color: #e2e8f0;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { text-decoration: none; color: inherit; }
+
+    /* ── Navbar ───────────────────────────── */
+    .navbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 48px;
+      height: 56px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      position: sticky;
+      top: 0;
+      background: rgba(10, 13, 20, 0.85);
+      backdrop-filter: blur(12px);
+      z-index: 100;
+    }
+
+    .logo {
+      font-size: 17px;
+      font-weight: 800;
+      color: #58a6ff;
+      letter-spacing: -0.5px;
+    }
+
+    .logo span { color: #f87171; }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 7px;
+      color: #c9d1d9;
+      font-size: 13px;
+      font-weight: 500;
+      font-family: 'Inter', sans-serif;
+      padding: 7px 16px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-ghost:hover {
+      border-color: rgba(255,255,255,0.25);
+      color: #fff;
+    }
+
+    .btn-solid {
+      background: #1f6feb;
+      border: none;
+      border-radius: 7px;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: 'Inter', sans-serif;
+      padding: 7px 18px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-solid:hover { background: #388bfd; }
+
+    /* ── Hero ─────────────────────────────── */
+    .hero {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 100px 32px 80px;
+      text-align: center;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(31, 111, 235, 0.12);
+      border: 1px solid rgba(31, 111, 235, 0.3);
+      border-radius: 20px;
+      padding: 5px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #58a6ff;
+      margin-bottom: 28px;
+      letter-spacing: 0.3px;
+    }
+
+    .hero-badge-icon {
+      width: 13px;
+      height: 13px;
+    }
+
+    .hero h1 {
+      font-size: clamp(36px, 5vw, 56px);
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -1.5px;
+      color: #f0f6fc;
+      margin-bottom: 20px;
+    }
+
+    .hero h1 .accent { color: #58a6ff; }
+    .hero h1 .danger { color: #f87171; }
+
+    .hero p {
+      font-size: 17px;
+      color: #8b949e;
+      line-height: 1.7;
+      max-width: 580px;
+      margin: 0 auto 40px;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn-hero-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #1f6feb;
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      font-family: 'Inter', sans-serif;
+      padding: 12px 28px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.15s;
+    }
+
+    .btn-hero-primary:hover {
+      background: #388bfd;
+      transform: translateY(-1px);
+    }
+
+    .btn-hero-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 8px;
+      color: #c9d1d9;
+      font-size: 15px;
+      font-weight: 500;
+      font-family: 'Inter', sans-serif;
+      padding: 12px 28px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-hero-secondary:hover {
+      border-color: rgba(255,255,255,0.3);
+      color: #fff;
+    }
+
+    /* ── Stats Bar ────────────────────────── */
+    .stats-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 48px;
+      padding: 32px 48px;
+      border-top: 1px solid rgba(255,255,255,0.06);
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      flex-wrap: wrap;
+    }
+
+    .stat-item { text-align: center; }
+
+    .stat-item .stat-number {
+      font-size: 28px;
+      font-weight: 800;
+      font-family: 'JetBrains Mono', monospace;
+      color: #f0f6fc;
+      letter-spacing: -1px;
+      margin-bottom: 4px;
+    }
+
+    .stat-item .stat-label {
+      font-size: 12px;
+      color: #8b949e;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .stat-divider {
+      width: 1px;
+      height: 36px;
+      background: rgba(255,255,255,0.08);
+    }
+
+    /* ── Features ─────────────────────────── */
+    .features {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 80px 32px;
+    }
+
+    .features-header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+
+    .features-header h2 {
+      font-size: 28px;
+      font-weight: 700;
+      color: #f0f6fc;
+      letter-spacing: -0.5px;
+      margin-bottom: 10px;
+    }
+
+    .features-header p {
+      font-size: 15px;
+      color: #8b949e;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .feature-card {
+      background: #111827;
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 12px;
+      padding: 24px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+
+    .feature-card:hover {
+      border-color: rgba(88, 166, 255, 0.3);
+      transform: translateY(-2px);
+    }
+
+    .feature-icon-wrap {
+      width: 40px;
+      height: 40px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+
+    .feature-icon {
+      width: 20px;
+      height: 20px;
+    }
+
+    .feature-card h3 {
+      font-size: 15px;
+      font-weight: 600;
+      color: #f0f6fc;
+      margin-bottom: 8px;
+    }
+
+    .feature-card p {
+      font-size: 13px;
+      color: #8b949e;
+      line-height: 1.6;
+    }
+
+    /* ── CTA Section ──────────────────────── */
+    .cta-section {
+      text-align: center;
+      padding: 80px 32px;
+      border-top: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .cta-section h2 {
+      font-size: 28px;
+      font-weight: 700;
+      color: #f0f6fc;
+      letter-spacing: -0.5px;
+      margin-bottom: 12px;
+    }
+
+    .cta-section p {
+      font-size: 15px;
+      color: #8b949e;
+      margin-bottom: 32px;
+    }
+
+    /* ── Footer ───────────────────────────── */
+    .footer {
+      text-align: center;
+      padding: 24px 32px;
+      border-top: 1px solid rgba(255,255,255,0.06);
+      font-size: 12px;
+      color: #4a5568;
+    }
+
+    .footer span { color: #8b949e; }
+  </style>
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="logo">CVE<span>Track</span></div>
+    <div class="nav-right">
+      <a href="/users/login/"><button class="btn-ghost">Sign In</button></a>
+      <a href="/users/register/"><button class="btn-solid">Get Started</button></a>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-badge">
+      <i data-lucide="shield" class="hero-badge-icon"></i>
+      Real-time CVE Tracking
+    </div>
+
+    <h1>
+      Track <span class="danger">Vulnerabilities</span><br>
+      Before They Track <span class="accent">You</span>
+    </h1>
+
+    <p>
+      CVETrack pulls live data from the National Vulnerability Database,
+      helping security teams monitor, search, and respond to threats fast.
+    </p>
+
+    <div class="hero-actions">
+      <a href="/users/register/">
+        <button class="btn-hero-primary">
+          <i data-lucide="user-plus" style="width:16px;height:16px"></i>
+          Create Free Account
+        </button>
+      </a>
+      <a href="/users/login/">
+        <button class="btn-hero-secondary">
+          <i data-lucide="log-in" style="width:16px;height:16px"></i>
+          Sign In
+        </button>
+      </a>
+    </div>
+  </section>
+
+  <!-- Stats Bar -->
+  <div class="stats-bar">
+    <div class="stat-item">
+      <div class="stat-number">NVD</div>
+      <div class="stat-label">Data Source</div>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat-item">
+      <div class="stat-number">Live</div>
+      <div class="stat-label">Auto-updated</div>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat-item">
+      <div class="stat-number">5+</div>
+      <div class="stat-label">News Sources</div>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat-item">
+      <div class="stat-number">Free</div>
+      <div class="stat-label">No API Key Needed</div>
+    </div>
+  </div>
+
+  <!-- Features -->
+  <section class="features">
+    <div class="features-header">
+      <h2>Everything you need to stay secure</h2>
+      <p>Built for security researchers, developers, and teams.</p>
+    </div>
+
+    <div class="features-grid">
+
+      <div class="feature-card">
+        <div class="feature-icon-wrap" style="background:rgba(248,113,113,0.1)">
+          <i data-lucide="shield-alert" class="feature-icon" style="color:#f87171"></i>
+        </div>
+        <h3>Live CVE Database</h3>
+        <p>Pulls the latest vulnerabilities directly from NIST NVD. Auto-refreshes every 6 hours so you always have current data.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon-wrap" style="background:rgba(88,166,255,0.1)">
+          <i data-lucide="search" class="feature-icon" style="color:#58a6ff"></i>
+        </div>
+        <h3>Smart Search</h3>
+        <p>Search by CVE ID, description, or affected product. Filter by severity level to focus on what matters most.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon-wrap" style="background:rgba(251,191,36,0.1)">
+          <i data-lucide="bar-chart-2" class="feature-icon" style="color:#fbbf24"></i>
+        </div>
+        <h3>Visual Analytics</h3>
+        <p>Interactive charts showing severity distribution, CVSS score rankings, and CVE trends over time.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon-wrap" style="background:rgba(74,222,128,0.1)">
+          <i data-lucide="bookmark" class="feature-icon" style="color:#4ade80"></i>
+        </div>
+        <h3>Personal Watchlist</h3>
+        <p>Bookmark CVEs that affect your systems. Add notes and track them in one dedicated place.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon-wrap" style="background:rgba(192,132,252,0.1)">
+          <i data-lucide="rss" class="feature-icon" style="color:#c084fc"></i>
+        </div>
+        <h3>Security News</h3>
+        <p>Aggregates threat intelligence from BleepingComputer, The Hacker News, Dark Reading, CISA, and more.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon-wrap" style="background:rgba(251,146,60,0.1)">
+          <i data-lucide="code-2" class="feature-icon" style="color:#fb923c"></i>
+        </div>
+        <h3>REST API</h3>
+        <p>Full JSON API built with Django REST Framework. Query CVEs, news, and your watchlist programmatically.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta-section">
+    <h2>Start tracking vulnerabilities today</h2>
+    <p>Free to use. No credit card required. Get started in 30 seconds.</p>
+    <a href="/users/register/">
+      <button class="btn-hero-primary">
+        <i data-lucide="arrow-right" style="width:16px;height:16px"></i>
+        Create Your Account
+      </button>
+    </a>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    Built with Django · Data from <span>NVD / NIST</span> · CVETrack Final Year Project
+  </footer>
+
+  <script>lucide.createIcons();</script>
+</body>
+</html>
